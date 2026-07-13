@@ -1,0 +1,615 @@
+<Window x:Class="DatasetPreparationTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dataset Preparation Tool"
+        Width="1100"
+        Height="760"
+        MinWidth="940"
+        MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ============================ HEADER ============================ -->
+        <Grid Grid.Row="0" Margin="2,0,2,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="7"
+                    Background="#16243B" BorderBrush="#2C3D5E" BorderThickness="1"
+                    VerticalAlignment="Center" Margin="0,0,10,0">
+                <Grid>
+                    <Rectangle Width="12" Height="9" RadiusX="2" RadiusY="2"
+                               Stroke="{StaticResource AccentBrush}" StrokeThickness="1.6"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,3,3"/>
+                    <Rectangle Width="12" Height="9" RadiusX="2" RadiusY="2"
+                               Stroke="#7C8AA3" StrokeThickness="1.2" Opacity="0.5"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,4,0,0"/>
+                </Grid>
+            </Border>
+
+            <TextBlock Grid.Column="1" Text="Dataset Preparation Tool" VerticalAlignment="Center"
+                       FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+
+            <Border Grid.Column="3" Background="#16243B" BorderBrush="#2C3D5E" BorderThickness="1"
+                    CornerRadius="999" Padding="10,4" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Ready" Margin="7,0,0,0" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============================ SOURCE / OUTPUT ============================ -->
+        <Border Grid.Row="1" Style="{StaticResource GroupCard}" Margin="0,0,0,14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="72"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,0,10"
+                           Text="Source" FontWeight="SemiBold" Foreground="#AEBACE"/>
+                <TextBox x:Name="SourceTextBox" Grid.Row="0" Grid.Column="1" Margin="0,0,10,10"
+                         ToolTip="Folder containing images and their LabelMe JSON annotation files."/>
+                <Button Grid.Row="0" Grid.Column="2" Margin="0,0,0,10" Content="Browse" Click="BrowseSource_Click"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center"
+                           Text="Output" FontWeight="SemiBold" Foreground="#AEBACE"/>
+                <TextBox x:Name="OutputTextBox" Grid.Row="1" Grid.Column="1" Margin="0,0,10,0"
+                         ToolTip="Destination folder where the YOLO train/val dataset will be written."/>
+                <Button Grid.Row="1" Grid.Column="2" Content="Browse" Click="BrowseOutput_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- ============================ NAV + CONTENT ============================ -->
+        <TabControl Grid.Row="2" Style="{StaticResource NavTabControl}" Margin="0,0,0,16">
+
+            <!-- Operation Guide -->
+            <TabItem Header="Operation Guide">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Understand what each operation in the backend does, when to enable it, and the recommended values to start with."/>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Recommended Workflow" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    1. Choose your Source and Output folders above.&#x0a;
+                                    2. Keep Dataset and Output enabled.&#x0a;
+                                    3. Configure Preprocess only if your source data needs resizing or stricter box cleanup.&#x0a;
+                                    4. Review Aug Pipeline, then tune each augmentation type in its own tab.&#x0a;
+                                    5. Press Run Dataset and watch the separate progress window.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Dataset Split and Metadata" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Dataset pipeline: master switch for the full conversion workflow. Ideal: enabled.&#x0a;
+                                    Train ratio: controls train/validation split. Ideal: 0.8 to 0.9. Default: 0.8.&#x0a;
+                                    Random seed: keeps shuffling and augmentation repeatable. Default: 42.&#x0a;
+                                    Image types: extensions scanned from source. Usually jpg, jpeg, png.&#x0a;
+                                    Output metadata: writes classes.txt and data.yaml for training tools. Ideal: enabled.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Preprocess" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Letterbox resize: standardizes output size while preserving aspect ratio. Default: 1280 x 720.&#x0a;
+                                    Pad value: border fill color. Ideal for YOLO-style preprocessing: 114.&#x0a;
+                                    Bounding box filtering: removes invalid or tiny boxes after transforms. Ideal: enabled.&#x0a;
+                                    Min area: removes boxes that are too small. Ideal: 4 to 16.&#x0a;
+                                    Min visibility: removes boxes mostly lost after transforms. Ideal: 0.0 to 0.3.&#x0a;
+                                    Clip boxes: keeps boxes inside image bounds. Ideal: enabled.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Augmentation Pipeline" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Enable augmentation: creates extra transformed training samples. Ideal when data is limited.&#x0a;
+                                    Augment copies: number of augmented copies per training image. Default: 2.&#x0a;
+                                    Augment backgrounds: applies augmentation to images with no boxes. Default: disabled.&#x0a;
+                                    Pipeline probability: chance the composed pipeline applies. Default: 0.95.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Geometry Augmentation" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Purpose: teaches the model position, orientation, scale, and perspective variation.&#x0a;
+                                    H-flip: 0.5. V-flip: 0.2 (lower if upside-down objects are unrealistic).&#x0a;
+                                    Rotate90: 0.15. Safe rotate: 0.25, limit 20 degrees.&#x0a;
+                                    Affine: 0.25 (scale 0.1, shift 0.05, shear 10). Perspective: 0.12, scale 0.02 to 0.08.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Brightness and Color" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Purpose: robustness to lighting, camera, and color changes.&#x0a;
+                                    Brightness/contrast: 0.4 (limits 0.2). HSV: 0.3 (hue 8, sat 15, val 12).&#x0a;
+                                    Gamma: 0.2 (range 85 to 120). CLAHE: 0.1. Color jitter: 0.2.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Blur and Compression" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Purpose: simulates focus issues, motion blur, and compressed images.&#x0a;
+                                    Blur: 0.18 (kernel 3 to 5). Motion blur: 0.12 (kernel 7). JPEG: 0.15 (quality 55 to 100).
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Noise and Weather Effects" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Purpose: simulates sensor noise, shadows, fog, sun glare, and partial occlusion.&#x0a;
+                                    Gaussian noise: 0.2 (std 10 to 35). Shadow: 0.08. Fog: 0.06. Sun flare: 0.05.&#x0a;
+                                    Coarse dropout: 0.14 (1 to 6 holes, 0.03 to 0.12 of size).
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Debug Previews" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource GuideText}" Margin="0,8,0,0">
+                                    Purpose: saves preview images with boxes drawn so you can inspect quality.&#x0a;
+                                    Ideal: enabled during setup, optional for final large runs. Max samples default: 40.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Dataset -->
+            <TabItem Header="Dataset">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Split images into train/val sets and write YOLO metadata files."/>
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Train / Val Split" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="Master switch for the full conversion workflow and how images are divided."/>
+                                <CheckBox x:Name="DatasetEnabledCheck" Content="Enable dataset pipeline" IsChecked="True" Margin="0,4,0,14"/>
+                                <StackPanel IsEnabled="{Binding IsChecked, ElementName=DatasetEnabledCheck}">
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="56"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Style="{StaticResource FieldLabel}" Text="Train ratio"/>
+                                        <Slider x:Name="TrainRatioSlider" Grid.Column="1" Minimum="50" Maximum="95"
+                                                TickFrequency="5" IsSnapToTickEnabled="True" Value="80" Margin="6,0"
+                                                ValueChanged="TrainRatioSlider_ValueChanged"/>
+                                        <Border Grid.Column="2" Background="#16243B" BorderBrush="#2C3D5E" BorderThickness="1"
+                                                CornerRadius="8" Padding="0,4">
+                                            <TextBlock x:Name="TrainRatioLabel" HorizontalAlignment="Center"
+                                                       FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Text="80%"/>
+                                        </Border>
+                                    </Grid>
+                                    <StackPanel Width="220" HorizontalAlignment="Left">
+                                        <TextBlock Text="Random seed" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="SeedTextBox" ToolTip="Fixed value makes shuffling and augmentation repeatable. Default: 42."/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Output Files" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="Metadata files most training frameworks expect alongside the dataset."/>
+                                <CheckBox x:Name="OutputEnabledCheck" Content="Write metadata files" IsChecked="True"/>
+                                <StackPanel IsEnabled="{Binding IsChecked, ElementName=OutputEnabledCheck}" Margin="0,4,0,0">
+                                    <CheckBox x:Name="CreateClassesCheck" Content="Create classes.txt" IsChecked="True"/>
+                                    <CheckBox x:Name="CreateYamlCheck" Content="Create data.yaml" IsChecked="True"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Preprocess -->
+            <TabItem Header="Preprocess">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Image filtering, letterbox resize, bounding-box cleanup, and optional preview images."/>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Input Filtering" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="Which image extensions are scanned from the source folder. Files containing _aug are skipped automatically."/>
+                                <StackPanel Width="320" HorizontalAlignment="Left">
+                                    <TextBlock Text="Image types" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                    <TextBox x:Name="PreprocessImageTypesTextBox" Text="jpg, jpeg, png"
+                                             ToolTip="Comma-separated extensions. Example: jpg, jpeg, png, bmp"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Letterbox Resize" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="Keeps aspect ratio, scales the image to fit the target size, then pads empty space with the pad value."/>
+                                <CheckBox x:Name="ResizeEnabledCheck" Content="Enable resize" Margin="0,4,0,0"
+                                          Checked="ResizeEnabledCheck_Changed" Unchecked="ResizeEnabledCheck_Changed"/>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <StackPanel Width="160" Margin="0,0,16,0">
+                                        <TextBlock Text="Width" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="ResizeWidthTextBox" Text="1280"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,16,0">
+                                        <TextBlock Text="Height" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="ResizeHeightTextBox" Text="720"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160">
+                                        <TextBlock Text="Pad value" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="PadValueTextBox" Text="114" ToolTip="Border fill color (0-255). YOLO default: 114."/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Bounding Box Filter" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="Drops boxes that become too small or too hidden after transforms, and clips box coordinates to image bounds."/>
+                                <CheckBox x:Name="BboxEnabledCheck" Content="Enable bbox filtering" IsChecked="True" Margin="0,4,0,0"/>
+                                <StackPanel IsEnabled="{Binding IsChecked, ElementName=BboxEnabledCheck}">
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <StackPanel Width="200" Margin="0,0,16,0">
+                                            <TextBlock Text="Min area" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                            <TextBox x:Name="MinAreaTextBox" Text="4" ToolTip="Removes boxes smaller than this many pixels. Ideal: 4 to 16."/>
+                                        </StackPanel>
+                                        <StackPanel Width="200">
+                                            <TextBlock Text="Min visibility" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                            <TextBox x:Name="MinVisibilityTextBox" Text="0" ToolTip="Removes boxes mostly lost after transforms. Ideal: 0.0 to 0.3."/>
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <CheckBox x:Name="BboxClipCheck" Margin="0,14,0,0"
+                                              Content="Clip boxes to image bounds" IsChecked="True"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Preprocess Preview Images" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="Writes a small set of images with bounding boxes drawn so you can inspect preprocessing quality."/>
+                                <CheckBox x:Name="PreprocessDebugEnabledCheck" Content="Enable debug output" IsChecked="True" Margin="0,4,0,0"/>
+                                <StackPanel IsEnabled="{Binding IsChecked, ElementName=PreprocessDebugEnabledCheck}">
+                                    <CheckBox x:Name="PreprocessSaveVisualizationsCheck" Content="Save visualization images" IsChecked="True"/>
+                                    <StackPanel Width="200" HorizontalAlignment="Left" Margin="0,12,0,0">
+                                        <TextBlock Text="Max samples" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="PreprocessMaxSamplesTextBox" Text="40" ToolTip="How many preview images to save. Default: 40."/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Aug Pipeline -->
+            <TabItem Header="Aug Pipeline">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Master augmentation controls applied to training images only."/>
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Pipeline" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Style="{StaticResource HintText}"
+                                           Text="Turn augmentation on to generate extra transformed copies of each training image."/>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <CheckBox x:Name="AugEnabledCheck" Content="Enable augmentation" Width="230"/>
+                                    <CheckBox x:Name="AugBackgroundsCheck" Content="Augment backgrounds"/>
+                                </WrapPanel>
+                                <WrapPanel IsEnabled="{Binding IsChecked, ElementName=AugEnabledCheck}" Margin="0,14,0,0">
+                                    <StackPanel Width="200" Margin="0,0,16,0">
+                                        <TextBlock Text="Augment copies" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="AugCopiesTextBox" ToolTip="Number of augmented copies per training image. Default: 2."/>
+                                    </StackPanel>
+                                    <StackPanel Width="200">
+                                        <TextBlock Text="Pipeline probability" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="AugPipelineProbTextBox" ToolTip="Chance the composed pipeline applies. Default: 0.95."/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Geometry -->
+            <TabItem Header="Geometry">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Geometric augmentation probabilities and limits (position, orientation, scale, perspective)."/>
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Geometry" Style="{StaticResource SectionTitle}"/>
+                                <CheckBox x:Name="GeometryEnabledCheck" Content="Enable geometry transforms" Margin="0,6,0,0"/>
+                                <WrapPanel IsEnabled="{Binding IsChecked, ElementName=GeometryEnabledCheck}" Margin="0,14,0,0">
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="H-flip prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryHflipTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="V-flip prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryVflipTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Rotate90 prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryRotate90TextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Safe rotate prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometrySafeRotateTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Safe rotate limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometrySafeRotateLimitTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Affine prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryAffineTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Affine scale" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryAffineScaleTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Affine shift" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryAffineShiftTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Affine shear" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryAffineShearTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Perspective prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryPerspectiveTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,14,14">
+                                        <TextBlock Text="Perspective scale" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="GeometryPerspectiveScaleTextBox" ToolTip="Example: 0.02, 0.08"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Brightness / Color -->
+            <TabItem Header="Brightness / Color">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Brightness, contrast, HSV, gamma, CLAHE, and color jitter settings."/>
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Brightness / Color" Style="{StaticResource SectionTitle}"/>
+                                <CheckBox x:Name="BrightEnabledCheck" Content="Enable brightness/color transforms" Margin="0,6,0,0"/>
+                                <WrapPanel IsEnabled="{Binding IsChecked, ElementName=BrightEnabledCheck}" Margin="0,14,0,0">
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Brightness/contrast prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightBrightnessContrastTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Brightness limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightBrightnessLimitTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Contrast limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightContrastLimitTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="HSV prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightHsvTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Hue shift limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightHueShiftLimitTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Sat shift limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightSatShiftLimitTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Val shift limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightValShiftLimitTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Gamma prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightGammaTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Gamma limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightGammaLimitTextBox" ToolTip="Example: 85, 120"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="CLAHE prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightClaheTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Color jitter prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BrightColorJitterTextBox"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Blur / Compression -->
+            <TabItem Header="Blur / Compression">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Blur, motion blur, and JPEG compression settings."/>
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Blur / Compression" Style="{StaticResource SectionTitle}"/>
+                                <CheckBox x:Name="BlurEnabledCheck" Content="Enable blur/compression transforms" Margin="0,6,0,0"/>
+                                <WrapPanel IsEnabled="{Binding IsChecked, ElementName=BlurEnabledCheck}" Margin="0,14,0,0">
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Blur prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BlurBlurTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Blur limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BlurLimitTextBox" ToolTip="Example: 3, 5"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Motion blur prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BlurMotionBlurTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Motion blur limit" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BlurMotionBlurLimitTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="JPEG compression prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BlurJpegCompressionTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="JPEG quality range" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="BlurJpegQualityRangeTextBox" ToolTip="Example: 55, 100"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Noise / Effects -->
+            <TabItem Header="Noise / Effects">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="2,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource IntroText}"
+                                   Text="Noise, weather effects, sun flare, and coarse dropout settings."/>
+                        <Border Style="{StaticResource GroupCard}">
+                            <StackPanel>
+                                <TextBlock Text="Noise / Effects" Style="{StaticResource SectionTitle}"/>
+                                <CheckBox x:Name="NoiseEnabledCheck" Content="Enable noise/effect transforms" Margin="0,6,0,0"/>
+                                <WrapPanel IsEnabled="{Binding IsChecked, ElementName=NoiseEnabledCheck}" Margin="0,14,0,0">
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Gaussian noise prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseGaussNoiseTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Noise std range" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseStdRangeTextBox" ToolTip="Example: 10.0, 35.0"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Shadow prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseShadowTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Fog prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseFogTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Sun flare prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseSunflareTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Coarse dropout prob" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseCoarseDropoutTextBox"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Dropout holes range" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseCoarseDropoutHolesTextBox" ToolTip="Example: 1, 6"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Dropout height range" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseCoarseDropoutHeightTextBox" ToolTip="Example: 0.03, 0.12"/>
+                                    </StackPanel>
+                                    <StackPanel Width="170" Margin="0,0,14,14">
+                                        <TextBlock Text="Dropout width range" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                                        <TextBox x:Name="NoiseCoarseDropoutWidthTextBox" ToolTip="Example: 0.03, 0.12"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- ============================ ACTION BAR ============================ -->
+        <Border Grid.Row="3" Style="{StaticResource GroupCard}" Padding="16" Margin="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="RunButton" Grid.Column="0" Style="{StaticResource PrimaryButton}"
+                        Content="Run Dataset" Click="RunDataset_Click" Margin="0,0,16,0"/>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Progress opens in a separate window." FontWeight="SemiBold"/>
+                    <TextBlock Text="Keep this window open to review or tweak settings while the job runs."
+                               Style="{StaticResource HintText}" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Reset" Style="{StaticResource GhostButton}" Click="ResetDefaults_Click" Margin="0,0,8,0"/>
+                    <Button Content="Open Output" Click="OpenOutput_Click" Margin="0,0,8,0"/>
+                    <Button Content="Save Config" Click="SaveConfig_Click" Margin="0,0,8,0"/>
+                    <Button Content="Load Config" Click="LoadConfig_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
